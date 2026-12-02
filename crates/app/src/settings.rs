@@ -939,6 +939,8 @@ pub(crate) struct Settings {
     /// With `open_folders_in_arke`, Win+E and File Explorer started from the taskbar or Start
     /// (the same verb) open Arke too. Off: File Explorer started on purpose stays File Explorer.
     pub(crate) win_e_opens_arke: bool,
+    /// Use Arke for Windows' Open / Save Common Item Dialogs (`crates/dialog`).
+    pub(crate) dialog_in_arke: bool,
     /// One window: folders from other programs (#11), Win+E and Arke started again open as a tab
     /// in the window used last instead of a window of their own. "Open in new window" still opens
     /// one. Before 0.7 `open_external_in_tab` (see [`Settings::migrate_single_window`]).
@@ -1175,6 +1177,7 @@ impl Default for Settings {
             keep_running: true,
             open_folders_in_arke: false,
             win_e_opens_arke: false,
+            dialog_in_arke: false,
             single_window: true,
             nav_scope: NavScope::AcrossTabs,
             swipe_nav: true,
@@ -1702,10 +1705,11 @@ pub(crate) fn turn_off_takeover(path: &Path) -> bool {
     let Some(mut settings) = load(path) else {
         return false;
     };
-    if !settings.open_folders_in_arke {
+    if !settings.open_folders_in_arke && !settings.dialog_in_arke {
         return true;
     }
     settings.open_folders_in_arke = false;
+    settings.dialog_in_arke = false;
     save(path, &settings).is_ok()
 }
 

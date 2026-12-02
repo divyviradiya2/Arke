@@ -258,6 +258,9 @@ pub(crate) fn restore_cli() -> bool {
         Some(handler) => handler.restore(),
         None => false,
     };
+    if shell_allowed() {
+        let _ = arke_platform::windows::dialog_reg::disable();
+    }
     let setting = crate::settings::default_path()
         .is_none_or(|path| crate::settings::turn_off_takeover(&path));
     restored && setting
@@ -275,6 +278,9 @@ pub(crate) enum RestoreError {
 /// background thread or the uninstaller's own process. Nothing to undo when the environment keeps
 /// the shell alone or Arke never registered.
 pub(crate) fn restore_folder_handler() -> Result<(), RestoreError> {
+    if shell_allowed() {
+        let _ = arke_platform::windows::dialog_reg::disable();
+    }
     let Some(handler) = Handler::real() else {
         return Ok(());
     };
@@ -283,6 +289,41 @@ pub(crate) fn restore_folder_handler() -> Result<(), RestoreError> {
     } else {
         Err(RestoreError::Failed)
     }
+}
+
+/// Keeps the Common Item Dialog COM registration (`arke_dialog.dll`) in step with
+/// `settings.dialog_in_arke`. Repairs stale paths and removes dangling registrations.
+pub(crate) fn follow_dialog_registration(store: &Entity<SettingsStore>, cx: &mut App) {
+    if !shell_allowed() {
+        return;
+    }
+    let apply = |store: &SettingsStore| {
+        if !store.loaded {
+            return;
+        }
+        let wanted = store.settings.dialog_in_arke && !crate::paths::is_portable();
+        if wanted {
+            if let Some(dll) = arke_platform::windows::dialog_reg::dll_path() {
+                let dll_str = dll.to_string_lossy();
+                let _ = arke_platform::windows::dialog_reg::heal(&dll_str);
+                if !arke_platform::windows::dialog_reg::is_enabled()
+                    && let Err(err) = arke_platform::windows::dialog_reg::enable(&dll_str)
+                {
+                    log::warn!("dialog registration failed: {err}");
+                }
+            } else {
+                let _ = arke_platform::windows::dialog_reg::drop_dangling();
+            }
+        } else {
+            let _ = arke_platform::windows::dialog_reg::disable();
+            if let Some(path) = arke_dialog::proto::windows_apps_path() {
+                let _ = std::fs::remove_file(path);
+            }
+        }
+    };
+    apply(store.read(cx));
+    cx.observe(store, move |store, cx| apply(store.read(cx)))
+        .detach();
 }
 
 /// Whether folders or Win+E are registered to this exe (and not to another copy of Arke).

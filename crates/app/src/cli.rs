@@ -41,6 +41,8 @@ pub(crate) struct Args {
     /// Started by COM for the folder verbs (`-Embedding`, `platform/windows/folder_com.rs`): like
     /// `--background`, and when another Arke is resident, pass the calls on to it
     pub(crate) embedding: bool,
+    /// Open / Save Common Item Dialog request pipe (`--pick <pipe>`, `crates/dialog`)
+    pub(crate) pick: Option<String>,
 }
 
 pub(crate) fn parse_args() -> Args {
@@ -72,6 +74,7 @@ fn parse_args_from(mut it: impl Iterator<Item = std::ffi::OsString>) -> Args {
         new_window: false,
         search: None,
         embedding: false,
+        pick: None,
     };
     while let Some(arg) = it.next() {
         match arg.to_str() {
@@ -101,6 +104,9 @@ fn parse_args_from(mut it: impl Iterator<Item = std::ffi::OsString>) -> Args {
                     .and_then(|text| text.into_string().ok())
                     .map(|text| text.trim().to_owned())
                     .filter(|text| !text.is_empty());
+            }
+            Some("--pick") => {
+                args.pick = it.next().and_then(|text| text.into_string().ok());
             }
             // Started again without RedirectionGuard (`platform/src/windows/redirection_guard.rs`):
             // nothing to do.

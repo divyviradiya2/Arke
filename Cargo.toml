@@ -4,6 +4,7 @@ members = [
     "crates/core",
     "crates/formats",
     "crates/app",
+    "crates/dialog",
     "crates/indexd",
     "crates/notes",
     "crates/platform",
@@ -13,7 +14,7 @@ members = [
     "tools/genicon",
     "tools/xtask",
 ]
-default-members = ["crates/app", "crates/indexd"]
+default-members = ["crates/app", "crates/dialog", "crates/indexd"]
 # Patched copies of upstream crates (see third_party/README.md), not workspace members.
 exclude = ["third_party"]
 
@@ -26,6 +27,7 @@ publish = false
 
 [workspace.dependencies]
 arke-core = { path = "crates/core" }
+arke-dialog = { path = "crates/dialog" }
 arke-formats = { path = "crates/formats" }
 arke-indexd = { path = "crates/indexd" }
 arke-notes = { path = "crates/notes" }

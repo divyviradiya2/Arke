@@ -669,14 +669,25 @@ fn notes_asset(version: &str, lang: &str) -> String {
     }
 }
 
-/// Builds the installer around `exe` with Inno Setup; returns its path.
-fn build_setup(iscc: &Path, version: &str, arch: Arch, exe: &Path, dist: &Path) -> Result<PathBuf> {
-    let status = Command::new(iscc)
-        .arg("/Q")
+/// Builds the installer around `exe` and optional `dll` with Inno Setup; returns its path.
+fn build_setup(
+    iscc: &Path,
+    version: &str,
+    arch: Arch,
+    exe: &Path,
+    dll: &Path,
+    dist: &Path,
+) -> Result<PathBuf> {
+    let mut cmd = Command::new(iscc);
+    cmd.arg("/Q")
         .arg(format!("/DAppVersion={version}"))
         .arg(format!("/DArch={}", arch.name))
         .arg(format!("/DSourceExe={}", exe.display()))
-        .arg(format!("/O{}", dist.display()))
+        .arg(format!("/O{}", dist.display()));
+    if dll.is_file() {
+        cmd.arg(format!("/DSourceDll={}", dll.display()));
+    }
+    let status = cmd
         .arg(root().join("installer").join("arke.iss"))
         .status()
         .with_context(|| format!("running {}", iscc.display()))?;
@@ -727,6 +738,17 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
         .status()
         .with_context(|| format!("running {cargo} build"))?;
     ensure!(status.success(), "build failed");
+    let mut dll_command = Command::new(&cargo);
+    dll_command.args(["build", "--profile", profile, "-p", "arke-dialog"]);
+    for arch in &arches {
+        dll_command.args(["--target", arch.target]);
+    }
+    let dll_status = dll_command
+        .env("CARGO_TARGET_DIR", &target_dir)
+        .current_dir(root())
+        .status()
+        .with_context(|| format!("running {cargo} build -p arke-dialog"))?;
+    ensure!(dll_status.success(), "arke-dialog build failed");
     let dist = root().join(if fast { "dist-fast" } else { "dist" });
     std::fs::create_dir_all(&dist).with_context(|| format!("creating {}", dist.display()))?;
     let mut packaged = Vec::new();
@@ -734,6 +756,10 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
         let file_name = exe_name(&version, arch);
         let exe = dist.join(&file_name);
         let built = target_dir.join(arch.target).join(profile).join("arke.exe");
+        let built_dll = target_dir
+            .join(arch.target)
+            .join(profile)
+            .join("arke_dialog.dll");
         std::fs::copy(&built, &exe)
             .with_context(|| format!("copying {} to {}", built.display(), exe.display()))?;
         let (hash, len) = write_sha256(&exe)?;
@@ -745,7 +771,7 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
         packaged.push(exe.clone());
         match iscc() {
             Some(iscc) => {
-                let setup = build_setup(&iscc, &version, arch, &exe, &dist)?;
+                let setup = build_setup(&iscc, &version, arch, &exe, &built_dll, &dist)?;
                 let (hash, len) = write_sha256(&setup)?;
                 println!(
                     "done: {} ({:.1} MB, SHA-256 {hash})",

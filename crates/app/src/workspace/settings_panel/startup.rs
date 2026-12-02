@@ -103,6 +103,14 @@ pub(super) fn draw(p: &Page<'_>, _cx: &mut Context<SettingsPanel>) -> Vec<AnyEle
                 st.single_window = !st.single_window;
             }),
         ),
+        card(
+            Icon::Folder,
+            t!("settings.dialog_takeover"),
+            Some(t!("settings.dialog_takeover_desc")),
+            switch("dialog-takeover", s.dialog_in_arke, |st| {
+                st.dialog_in_arke = !st.dialog_in_arke;
+            }),
+        ),
     ];
     // Portable mode writes nothing outside its folder: what would is off (#345).
     let portable = crate::paths::is_portable();
@@ -111,7 +119,7 @@ pub(super) fn draw(p: &Page<'_>, _cx: &mut Context<SettingsPanel>) -> Vec<AnyEle
             .into_iter()
             .enumerate()
             .map(|(ix, row)| {
-                if [0, 1, 5, 6].contains(&ix) {
+                if [0, 1, 5, 6, 8].contains(&ix) {
                     needs(false, row)
                 } else {
                     row
@@ -124,7 +132,7 @@ pub(super) fn draw(p: &Page<'_>, _cx: &mut Context<SettingsPanel>) -> Vec<AnyEle
         startup.remove(0);
         search::forget(&t!("settings.start_menu"));
     }
-    let mut startup_order = vec![3, 4, 5, 6, 7, 0, 1, 2];
+    let mut startup_order = vec![3, 4, 5, 6, 8, 7, 0, 1, 2];
     if portable {
         startup_order.insert(0, startup.len());
         startup.push(

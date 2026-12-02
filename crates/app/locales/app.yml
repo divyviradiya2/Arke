@@ -3548,6 +3548,10 @@ settings.win_e_desc:
   es: "Desactivado: el Explorador de archivos que inicie usted sigue siendo el Explorador de archivos"
   pt-BR: "Desativado: o Explorador de Arquivos iniciado por você continua sendo o Explorador de Arquivos"
   ja: "オフ: 自分で起動したエクスプローラーはエクスプローラーのままです"
+settings.dialog_takeover:
+  en: "Use Arke for Open / Save dialogs"
+settings.dialog_takeover_desc:
+  en: "Registers Arke for Windows' Open and Save file dialogs (64-bit standard apps). Turn off to restore Windows' dialog"
 settings.nav_scope:
   en: "Back and forward"
   zh-TW: "上一頁／下一頁"

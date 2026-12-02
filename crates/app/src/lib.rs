@@ -90,6 +90,7 @@ mod op_queue;
 mod open_request;
 mod page_filter;
 mod palette;
+mod picker_dialog;
 // Where Arke keeps its files; part of the platform layer (`platform/src/paths.rs`)
 use platform::paths;
 mod place_names;
@@ -349,6 +350,8 @@ fn app_main(mut args: Args) {
     } else if args.resident || args.quit {
         let request = if args.quit {
             Request::Quit
+        } else if let Some(pipe) = &args.pick {
+            Request::Pick(pipe.clone())
         } else if let Some(text) = &args.search {
             Request::Search(text.clone())
         } else {
@@ -399,6 +402,7 @@ fn app_main(mut args: Args) {
     let start_path = args.path;
     let start_page = args.page;
     let start_search = args.search;
+    let start_pick = args.pick;
     let resident = listener.is_some();
     // The folder verbs may call the resident Arke over COM (#340).
     if resident && bench.is_none() && platform::takeover::registration_allowed() {
@@ -511,6 +515,7 @@ fn app_main(mut args: Args) {
         // or not; only the resident Arke decides whether the folder verbs call it.
         if bench.is_none() {
             platform::takeover::follow_registration(&store, resident, cx);
+            platform::takeover::follow_dialog_registration(&store, cx);
         }
         if bench.is_none() {
             follow_jump_list(&store, cx);
@@ -574,6 +579,8 @@ fn app_main(mut args: Args) {
         let benchmarking = bench.is_some();
         let first_window_opened = if background {
             true
+        } else if let Some(pipe) = start_pick {
+            picker_dialog::open(cx, &services, pipe)
         } else if let Some(page) = start_page {
             open_target(cx, &services, page.target(), &[], None)
         } else {

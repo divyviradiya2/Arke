@@ -41,6 +41,9 @@
 #ifndef SourceExe
   #error Pass /DSourceExe=<path to arke.exe>
 #endif
+#ifndef SourceDll
+  #define SourceDll ExtractFilePath(SourceExe) + "arke_dialog.dll"
+#endif
 #if Arch == "arm64"
   #define ArchSuffix "-arm64"
   #define ArchAllowed "arm64"
@@ -123,6 +126,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "arke.exe"; Flags: ignoreversion
+#if FileExists(SourceDll)
+Source: "{#SourceDll}"; DestDir: "{app}"; DestName: "arke_dialog.dll"; Flags: ignoreversion
+#endif
 
 [Icons]
 ; The installed copy's AppUserModelID (`crates/platform/src/windows/app_id.rs`): pinned from

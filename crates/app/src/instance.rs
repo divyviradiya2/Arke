@@ -77,6 +77,8 @@ pub(crate) enum Request {
     /// An integration API request (`api.rs`, `arke.exe --api <json>`): the JSON text. Its reply
     /// is the JSON reply, not a status byte.
     Api(String),
+    /// An Open / Save Common Item Dialog request (`--pick <pipe>`, `crates/dialog`).
+    Pick(String),
 }
 
 /// What the resident process answers a request with.
@@ -118,6 +120,10 @@ pub(crate) fn encode(req: &Request) -> Vec<u8> {
         Request::Api(json) => {
             push_field(&mut w, &utf16("api"));
             push_field(&mut w, &utf16(json));
+        }
+        Request::Pick(pipe) => {
+            push_field(&mut w, &utf16("pick"));
+            push_field(&mut w, &utf16(pipe));
         }
         Request::Select { folder, items } => {
             push_field(&mut w, &utf16("select"));
@@ -178,6 +184,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Option<Request> {
     match as_string(fields.next()?)?.as_str() {
         "quit" => Some(Request::Quit),
         "api" => Some(Request::Api(as_string(fields.next()?)?)),
+        "pick" => Some(Request::Pick(as_string(fields.next()?)?)),
         "search" => Some(Request::Search(as_string(fields.next()?)?)),
         "open" => {
             let path = as_path(fields.next()?);

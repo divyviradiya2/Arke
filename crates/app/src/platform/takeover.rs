@@ -40,6 +40,6 @@ pub(crate) use super::windows::openinfolder::{
 // it in step with the setting, `--restore-explorer`, and what it is now (for a bug report).
 #[cfg(windows)]
 pub(crate) use super::windows::folder_handler::{
-    describe as describe_registration, follow_registration, restore_cli,
-    shell_allowed as registration_allowed,
+    describe as describe_registration, follow_dialog_registration, follow_registration,
+    restore_cli, shell_allowed as registration_allowed,
 };
